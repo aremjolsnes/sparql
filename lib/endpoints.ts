@@ -177,7 +177,7 @@ export const BUILTIN_ENDPOINTS: Endpoint[] = [
           "docs/demomanus.md",
         ),
         githubSide(
-          { id: "laereplan-prompt-oeving", label: "Øving", labelEn: "Exercise", ...LAEREPLAN_PROMPT },
+          { id: "laereplan-prompt-oeving", label: "Øving", labelEn: "Rehearsal", ...LAEREPLAN_PROMPT },
           "laereplan-prompt",
           "docs/oeving.md",
         ),
