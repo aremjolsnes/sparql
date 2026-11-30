@@ -14,28 +14,40 @@ export type DocPage = {
   sourceUrl: string;
   /** Andre GitHub-adresser som skal føre hit, for eksempel forsiden til repoet for en README */
   aliases?: string[];
+  /** Engelsk navn i sidemenyen (vises med &lang=en) */
+  labelEn?: string;
+  /** Engelsk overskrift for gruppen i sidemenyen */
+  groupEn?: string;
+  /** Den engelske utgaven av filen (samme navn med .en.md). Mangler den, vises den norske. */
+  markdownUrlEn?: string;
+  /** Siden der den engelske filen ligger (GitHub) */
+  sourceUrlEn?: string;
 };
 
 /** Lager en DocPage for en Markdown-fil på main i et repo under github.com/aremjolsnes. */
 function githubSide(
-  side: Pick<DocPage, "id" | "label" | "group">,
+  side: Pick<DocPage, "id" | "label" | "group" | "labelEn" | "groupEn">,
   repo: string,
   fil: string,
 ): DocPage {
   const repoUrl = `https://github.com/aremjolsnes/${repo}`;
+  // Den engelske utgaven ligger ved siden av den norske, så relative lenker og bilder virker likt
+  const filEn = fil.replace(/\.md$/, ".en.md");
   return {
     ...side,
     markdownUrl: `https://raw.githubusercontent.com/aremjolsnes/${repo}/refs/heads/main/${fil}`,
     sourceUrl: `${repoUrl}/blob/main/${fil}`,
+    markdownUrlEn: `https://raw.githubusercontent.com/aremjolsnes/${repo}/refs/heads/main/${filEn}`,
+    sourceUrlEn: `${repoUrl}/blob/main/${filEn}`,
     // README-en er forsiden til repoet, så lenker til repoet skal føre til den
     aliases: fil === "README.md" ? [repoUrl] : undefined,
   };
 }
 
-const SANDKASSEN = "Sandkassen";
-const ONTOLOGIEN = "Ontologien";
-const KOBLINGER = "Koblede kunnskapsgrafer";
-const LAEREPLAN_PROMPT = "Anvendelse: laereplan-prompt";
+const SANDKASSEN = { group: "Sandkassen", groupEn: "The sandbox" };
+const ONTOLOGIEN = { group: "Ontologien", groupEn: "The ontology" };
+const KOBLINGER = { group: "Koblede kunnskapsgrafer", groupEn: "Linked knowledge graphs" };
+const LAEREPLAN_PROMPT = { group: "Anvendelse: laereplan-prompt", groupEn: "Application: laereplan-prompt" };
 
 export type Endpoint = {
   /** Visningsnavn i nedtrekksmenyen */
@@ -59,6 +71,8 @@ export type Endpoint = {
   docs?: {
     /** Navn på wikien, vist i topplinjen og over sidemenyen */
     title: string;
+    /** Engelsk navn på wikien (vises med &lang=en) */
+    titleEn?: string;
     /** Sidene. Den første er forsiden. */
     pages: DocPage[];
   };
@@ -90,84 +104,85 @@ export const BUILTIN_ENDPOINTS: Endpoint[] = [
     prefixes: SANDBOX_PREFIXES,
     docs: {
       title: "Sandkassen: Dokumentasjon",
+      titleEn: "The sandbox: Documentation",
       pages: [
         githubSide(
-          { id: "bruk", label: "Brukerveiledning", group: SANDKASSEN },
+          { id: "bruk", label: "Brukerveiledning", labelEn: "User guide", ...SANDKASSEN },
           "grep-jena-fuseki",
           "docs/bruk.md",
         ),
         githubSide(
-          { id: "drift", label: "Drift og oppsett", group: SANDKASSEN },
+          { id: "drift", label: "Drift og oppsett", labelEn: "Operations and setup", ...SANDKASSEN },
           "grep-jena-fuseki",
           "README.md",
         ),
         githubSide(
-          { id: "ontologi", label: "Hva den er", group: ONTOLOGIEN },
+          { id: "ontologi", label: "Hva den er", labelEn: "What it is", ...ONTOLOGIEN },
           "grep-jena-fuseki",
           "docs/ontologi/oversikt.md",
         ),
         githubSide(
-          { id: "ontologi-klasser", label: "Klasser og egenskaper", group: ONTOLOGIEN },
+          { id: "ontologi-klasser", label: "Klasser og egenskaper", labelEn: "Classes and properties", ...ONTOLOGIEN },
           "grep-jena-fuseki",
           "docs/ontologi/klasser-og-egenskaper.md",
         ),
         githubSide(
-          { id: "ontologi-sporringer", label: "Bruk i spørringer", group: ONTOLOGIEN },
+          { id: "ontologi-sporringer", label: "Bruk i spørringer", labelEn: "Use in queries", ...ONTOLOGIEN },
           "grep-jena-fuseki",
           "docs/ontologi/sporringer.md",
         ),
         githubSide(
-          { id: "ontologi-utledning", label: "Utledning (R1–R5)", group: ONTOLOGIEN },
+          { id: "ontologi-utledning", label: "Utledning (R1–R5)", labelEn: "Inference (R1–R5)", ...ONTOLOGIEN },
           "grep-jena-fuseki",
           "docs/ontologi/utledning.md",
         ),
         githubSide(
-          { id: "ontologi-begrepssystemer", label: "Begrepssystemer (SKOS)", group: ONTOLOGIEN },
+          { id: "ontologi-begrepssystemer", label: "Begrepssystemer (SKOS)", labelEn: "Concept schemes (SKOS)", ...ONTOLOGIEN },
           "grep-jena-fuseki",
           "docs/ontologi/begrepssystemer.md",
         ),
         githubSide(
-          { id: "koblinger", label: "Oversikt", group: KOBLINGER },
+          { id: "koblinger", label: "Oversikt", labelEn: "Overview", ...KOBLINGER },
           "grep-jena-fuseki",
           "docs/koblinger/oversikt.md",
         ),
         githubSide(
-          { id: "koblinger-styrk", label: "Yrker: STYRK-08 og ISCO-08", group: KOBLINGER },
+          { id: "koblinger-styrk", label: "Yrker: STYRK-08 og ISCO-08", labelEn: "Occupations: STYRK-08 and ISCO-08", ...KOBLINGER },
           "grep-jena-fuseki",
           "docs/koblinger/styrk.md",
         ),
         githubSide(
-          { id: "koblinger-esco", label: "ESCO: yrker og ferdigheter", group: KOBLINGER },
+          { id: "koblinger-esco", label: "ESCO: yrker og ferdigheter", labelEn: "ESCO: occupations and skills", ...KOBLINGER },
           "grep-jena-fuseki",
           "docs/koblinger/esco.md",
         ),
         githubSide(
-          { id: "koblinger-km-esco", label: "Kompetansemål og ESCO", group: KOBLINGER },
+          { id: "koblinger-km-esco", label: "Kompetansemål og ESCO", labelEn: "Competence aims and ESCO", ...KOBLINGER },
           "grep-jena-fuseki",
           "docs/koblinger/km-esco.md",
         ),
         githubSide(
-          { id: "koblinger-nus", label: "Utdanninger: NUS og ISCED", group: KOBLINGER },
+          { id: "koblinger-nus", label: "Utdanninger: NUS og ISCED", labelEn: "Education: NUS and ISCED", ...KOBLINGER },
           "grep-jena-fuseki",
           "docs/koblinger/nus.md",
         ),
         githubSide(
-          { id: "laereplan-prompt", label: "Oversikt", group: LAEREPLAN_PROMPT },
+          { id: "laereplan-prompt", label: "Oversikt", labelEn: "Overview", ...LAEREPLAN_PROMPT },
           "laereplan-prompt",
           "README.md",
         ),
         githubSide(
-          { id: "laereplan-prompt-demo", label: "Demomanus", group: LAEREPLAN_PROMPT },
+          { id: "laereplan-prompt-demo", label: "Demomanus", labelEn: "Demo script", ...LAEREPLAN_PROMPT },
           "laereplan-prompt",
           "docs/demomanus.md",
         ),
         githubSide(
-          { id: "laereplan-prompt-oeving", label: "Øving", group: LAEREPLAN_PROMPT },
+          { id: "laereplan-prompt-oeving", label: "Øving", labelEn: "Exercise", ...LAEREPLAN_PROMPT },
           "laereplan-prompt",
           "docs/oeving.md",
         ),
         githubSide(
-          { id: "laereplan-prompt-kostnad", label: "Kostnad", group: LAEREPLAN_PROMPT },
+          { id: "laereplan-prompt-kostnad", label: "Kostnad", labelEn: "Cost", ...LAEREPLAN_PROMPT },
           "laereplan-prompt",
           "docs/kostnad.md",
         ),

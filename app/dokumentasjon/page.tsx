@@ -1,9 +1,12 @@
 import { isValidElement } from "react";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import KodeBlokk from "@/components/KodeBlokk";
 import Mermaid from "@/components/Mermaid";
+import SpraakLenke from "@/components/SpraakLenke";
+import { DOK_SPRAAK_COOKIE } from "@/lib/dokSpraak";
 import { BUILTIN_ENDPOINTS, type DocPage } from "@/lib/endpoints";
 
 /**
@@ -12,17 +15,26 @@ import { BUILTIN_ENDPOINTS, type DocPage } from "@/lib/endpoints";
  * Sidene ligger i sine egne repoer og hentes fra main på GitHub. Appen tar vare på dem i høyst ett
  * minutt, og GitHub (raw.githubusercontent.com) i høyst fem (max-age=300), så endringer i repoene
  * vises innen omtrent fem minutter.
+ *
+ * Med &lang=en vises menyen og knappene på engelsk, og den engelske utgaven av hver side (samme
+ * filnavn med .en.md). Finnes den ikke ennå, vises den norske med en merknad om det. Uten &lang= i
+ * adressen brukes språket som sist ble valgt med språklenken (informasjonskapselen dok-lang), ellers norsk.
  */
 export default async function DokumentasjonPage(props: PageProps<"/dokumentasjon">) {
-  const { endepunkt, side } = await props.searchParams;
+  const { endepunkt, side, lang } = await props.searchParams;
+  const lagret = (await cookies()).get(DOK_SPRAAK_COOKIE)?.value;
+  const en = lang === "en" || (lang !== "nb" && lagret === "en");
   const navn = typeof endepunkt === "string" ? endepunkt : "";
   const ep = BUILTIN_ENDPOINTS.find((e) => e.name === navn && e.docs);
 
   if (!ep?.docs) {
     return (
-      <Ramme tittel="Dokumentasjon">
+      <Ramme tittel={en ? "Documentation" : "Dokumentasjon"} en={en}>
         <p className="text-sm text-muted">
-          Fant ingen dokumentasjon for endepunktet «{navn || "–"}».
+          {en
+            ? "No documentation found for the endpoint"
+            : "Fant ingen dokumentasjon for endepunktet"}{" "}
+          «{navn || "–"}».
         </p>
       </Ramme>
     );
@@ -30,27 +42,50 @@ export default async function DokumentasjonPage(props: PageProps<"/dokumentasjon
 
   const docs = ep.docs;
   const sider = docs.pages;
-  const adresse = (s: DocPage) =>
+  const tittel = en ? (docs.titleEn ?? docs.title) : docs.title;
+  const adresseFor = (s: DocPage, engelsk: boolean) =>
     `/dokumentasjon?endepunkt=${encodeURIComponent(ep.name)}` +
-    (s === sider[0] ? "" : `&side=${encodeURIComponent(s.id)}`);
+    (s === sider[0] ? "" : `&side=${encodeURIComponent(s.id)}`) +
+    (engelsk ? "&lang=en" : "");
+  const adresse = (s: DocPage) => adresseFor(s, en);
 
   const valgt = typeof side === "string" ? sider.find((s) => s.id === side) : sider[0];
-  const meny = <Sidemeny sider={sider} valgt={valgt} adresse={adresse} />;
+  const meny = <Sidemeny sider={sider} valgt={valgt} adresse={adresse} en={en} />;
   if (!valgt) {
     return (
-      <Ramme tittel={docs.title} meny={meny}>
-        <p className="text-sm text-muted">Fant ingen side med navnet «{String(side)}».</p>
+      <Ramme tittel={tittel} meny={meny} en={en}>
+        <p className="text-sm text-muted">
+          {en ? "No page named" : "Fant ingen side med navnet"} «{String(side)}».
+        </p>
       </Ramme>
     );
   }
+  // Til norsk med &lang=nb, så valget gjelder selv om informasjonskapselen ikke er oppdatert ennå
+  const spraakLenke = en ? adresseFor(valgt, false) + "&lang=nb" : adresseFor(valgt, true);
 
+  const hent = async (url: string) => {
+    try {
+      const res = await fetch(url, { next: { revalidate: 60 } });
+      return res.ok ? await res.text() : null;
+    } catch {
+      return null;
+    }
+  };
+  // Engelsk: hent .en.md, og bruk den norske hvis den ikke finnes ennå
   let markdown: string | null = null;
-  try {
-    const res = await fetch(valgt.markdownUrl, { next: { revalidate: 60 } });
-    if (res.ok) markdown = await res.text();
-  } catch {
-    markdown = null;
+  let ikkeOversatt = false;
+  let filUrl = valgt.markdownUrl;
+  let kildeUrl = valgt.sourceUrl;
+  if (en && valgt.markdownUrlEn) {
+    markdown = await hent(valgt.markdownUrlEn);
+    if (markdown !== null) {
+      filUrl = valgt.markdownUrlEn;
+      kildeUrl = valgt.sourceUrlEn ?? valgt.sourceUrl;
+    } else {
+      ikkeOversatt = true;
+    }
   }
+  if (markdown === null) markdown = await hent(valgt.markdownUrl);
 
   const components: Components = {
     // Lenker til en annen side i wikien (skrevet som GitHub-lenker i filen) blir lenker innenfor
@@ -63,11 +98,13 @@ export default async function DokumentasjonPage(props: PageProps<"/dokumentasjon
           </a>
         );
       }
-      const url = new URL(href, valgt.sourceUrl);
+      const url = new URL(href, kildeUrl);
       const hash = url.hash;
       url.hash = "";
       const uten = url.toString().replace(/\/$/, "");
-      const treff = sider.find((s) => s.sourceUrl === uten || s.aliases?.includes(uten));
+      const treff = sider.find(
+        (s) => s.sourceUrl === uten || s.sourceUrlEn === uten || s.aliases?.includes(uten),
+      );
       if (treff) {
         return (
           <Link href={adresse(treff) + hash} className="text-link hover:underline">
@@ -90,7 +127,7 @@ export default async function DokumentasjonPage(props: PageProps<"/dokumentasjon
     img: ({ src, alt }) => (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={typeof src === "string" ? new URL(src, valgt.markdownUrl).toString() : undefined}
+        src={typeof src === "string" ? new URL(src, filUrl).toString() : undefined}
         alt={alt ?? ""}
         className="max-w-full rounded border border-border"
       />
@@ -150,17 +187,27 @@ export default async function DokumentasjonPage(props: PageProps<"/dokumentasjon
   };
 
   return (
-    <Ramme tittel={docs.title} kilde={valgt.sourceUrl} meny={meny}>
+    <Ramme tittel={tittel} kilde={kildeUrl} meny={meny} en={en} spraakLenke={spraakLenke}>
       {markdown === null ? (
         <p className="text-sm text-muted">
-          Klarte ikke å hente dokumentasjonen. Les den på{" "}
-          <a href={valgt.sourceUrl} className="text-link hover:underline">
+          {en
+            ? "Could not fetch the documentation. Read it on"
+            : "Klarte ikke å hente dokumentasjonen. Les den på"}{" "}
+          <a href={kildeUrl} className="text-link hover:underline">
             GitHub
           </a>
           .
         </p>
       ) : (
         <article className="space-y-3 text-sm min-w-0">
+          {ikkeOversatt && (
+            <p
+              className="text-sm text-muted border-l-4 pl-3"
+              style={{ borderColor: "var(--accent)" }}
+            >
+              This page has not been translated into English yet. The Norwegian version is shown.
+            </p>
+          )}
           <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
             {markdown}
           </ReactMarkdown>
@@ -175,19 +222,28 @@ function Sidemeny({
   sider,
   valgt,
   adresse,
+  en,
 }: {
   sider: DocPage[];
   valgt?: DocPage;
   adresse: (s: DocPage) => string;
+  en: boolean;
 }) {
   const grupper = [...new Set(sider.map((s) => s.group))];
+  const gruppenavn = (g: string) => (en ? (sider.find((s) => s.group === g)?.groupEn ?? g) : g);
+  const navnPaa = (s: DocPage) => (en ? (s.labelEn ?? s.label) : s.label);
   const lenke = "block rounded px-2 py-1 border-l-2 ";
   const ikkeValgt = lenke + "border-transparent text-link hover:underline";
   return (
-    <nav aria-label="Sider i dokumentasjonen" className="text-sm space-y-4">
+    <nav
+      aria-label={en ? "Pages in the documentation" : "Sider i dokumentasjonen"}
+      className="text-sm space-y-4"
+    >
       {grupper.map((gruppe) => (
         <div key={gruppe} className="space-y-1">
-          <div className="text-xs font-semibold uppercase tracking-wide text-muted">{gruppe}</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-muted">
+            {gruppenavn(gruppe)}
+          </div>
           <ul className="space-y-0.5">
             {sider
               .filter((s) => s.group === gruppe)
@@ -200,11 +256,11 @@ function Sidemeny({
                       className={lenke + "bg-panel-2 text-foreground"}
                       style={{ borderColor: "var(--accent)" }}
                     >
-                      {s.label}
+                      {navnPaa(s)}
                     </Link>
                   ) : (
                     <Link href={adresse(s)} className={ikkeValgt}>
-                      {s.label}
+                      {navnPaa(s)}
                     </Link>
                   )}
                 </li>
@@ -215,7 +271,7 @@ function Sidemeny({
       <div className="space-y-1">
         <div className="text-xs font-semibold uppercase tracking-wide text-muted">Workbench</div>
         <Link href="/hjelp" className={ikkeValgt}>
-          Hjelp til editoren
+          {en ? "Editor help (in Norwegian)" : "Hjelp til editoren"}
         </Link>
       </div>
     </nav>
@@ -243,11 +299,16 @@ function Ramme({
   tittel,
   kilde,
   meny,
+  en = false,
+  spraakLenke,
   children,
 }: {
   tittel: string;
   kilde?: string;
   meny?: React.ReactNode;
+  en?: boolean;
+  /** Lenke til den samme siden på det andre språket */
+  spraakLenke?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -255,6 +316,11 @@ function Ramme({
       <div className="flex items-center justify-between gap-4">
         <span className="text-sm text-muted">{tittel}</span>
         <div className="flex items-center gap-4 text-sm">
+          {spraakLenke && (
+            <SpraakLenke href={spraakLenke} til={en ? "nb" : "en"}>
+              {en ? "Norsk" : "English"}
+            </SpraakLenke>
+          )}
           {kilde && (
             <a
               href={kilde}
@@ -262,11 +328,11 @@ function Ramme({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Kilde
+              {en ? "Source" : "Kilde"}
             </a>
           )}
           <Link href="/" className="text-link hover:underline">
-            Til workbench
+            {en ? "Back to the workbench" : "Til workbench"}
           </Link>
         </div>
       </div>
