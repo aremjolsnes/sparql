@@ -1,5 +1,6 @@
 import Link from "next/link";
 import KodeBlokk from "@/components/KodeBlokk";
+import RepoFot, { WORKBENCH_REPO } from "@/components/RepoFot";
 
 function Example({
   before,
@@ -224,6 +225,8 @@ export default function HjelpPage() {
           }
         />
       </Section>
+
+      <RepoFot kilder={[{ rolle: "Siden", repo: WORKBENCH_REPO }]} />
     </div>
   );
 }

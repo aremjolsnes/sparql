@@ -5,6 +5,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import KodeBlokk from "@/components/KodeBlokk";
 import Mermaid from "@/components/Mermaid";
+import RepoFot, { WORKBENCH_REPO, repoFraGithubUrl } from "@/components/RepoFot";
 import SpraakLenke from "@/components/SpraakLenke";
 import { DOK_SPRAAK_COOKIE } from "@/lib/dokSpraak";
 import { BUILTIN_ENDPOINTS, type DocPage } from "@/lib/endpoints";
@@ -311,6 +312,14 @@ function Ramme({
   spraakLenke?: string;
   children: React.ReactNode;
 }) {
+  // Nederst: hvilket repo innholdet (Markdown-filen) og selve siden kommer fra
+  const innhold = kilde ? repoFraGithubUrl(kilde) : null;
+  const kilder = [
+    ...(innhold
+      ? [{ rolle: en ? "Content" : "Innholdet", repo: innhold.repo, fil: innhold.fil, url: kilde }]
+      : []),
+    { rolle: en ? "Page" : "Siden", repo: WORKBENCH_REPO },
+  ];
   return (
     <div className={`${meny ? "max-w-6xl" : "max-w-4xl"} mx-auto p-6 space-y-6 w-full`}>
       <div className="flex items-center justify-between gap-4">
@@ -346,6 +355,7 @@ function Ramme({
       ) : (
         children
       )}
+      <RepoFot kilder={kilder} />
     </div>
   );
 }

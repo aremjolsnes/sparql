@@ -6,6 +6,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useAuth } from "@/components/AuthProvider";
 import Boble from "@/components/Boble";
+import RepoFot, { WORKBENCH_REPO, repoFraGithubUrl } from "@/components/RepoFot";
 import { useAvvik } from "@/lib/useAvvik";
 
 type AdminUser = {
@@ -29,6 +30,7 @@ export default function AdminPage() {
   const [role, setRole] = useState<"member" | "admin">("member");
 
   const isAdmin = profile?.role === "admin";
+  const avvik = useAvvik(accessToken, isAdmin);
 
   const api = useCallback(
     async (method: string, body?: unknown) => {
@@ -149,7 +151,7 @@ export default function AdminPage() {
         </Link>
       </div>
 
-      <AvvikPanel accessToken={accessToken} />
+      <AvvikPanel avvik={avvik} />
 
       <h2 className="text-base font-semibold pt-2">Brukere</h2>
 
@@ -270,6 +272,15 @@ export default function AdminPage() {
           </tbody>
         </table>
       </div>
+
+      <RepoFot
+        kilder={[
+          { rolle: "Siden", repo: WORKBENCH_REPO },
+          ...(avvik.url
+            ? [{ rolle: "Avvikene (issues)", repo: repoFraGithubUrl(avvik.url)!.repo, url: avvik.url }]
+            : []),
+        ]}
+      />
     </div>
   );
 }
@@ -302,8 +313,8 @@ const markdownKomponenter: Components = {
  * innlastingen. GitHub varsler den som er tildelt, men e-posten kommer ikke alltid fram, så
  * admin-siden viser det samme. Lukkes issuen (ingen avvik lenger), forsvinner den herfra.
  */
-function AvvikPanel({ accessToken }: { accessToken: string | null | undefined }) {
-  const { issues, url, feil } = useAvvik(accessToken);
+function AvvikPanel({ avvik }: { avvik: ReturnType<typeof useAvvik> }) {
+  const { issues, url, feil } = avvik;
 
   return (
     <section className="space-y-3">
