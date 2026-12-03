@@ -36,7 +36,7 @@ export default function AuthBar() {
             <a href="/admin/avvik" className="hover:brightness-110">
               <Boble
                 antall={antallAvvik}
-                title={antallAvvik === 1 ? "1 type avvik i Grep-dataene" : `${antallAvvik} typer avvik i Grep-dataene`}
+                title={antallAvvik === 1 ? "1 åpen sak om avvik i Grep-dataene" : `${antallAvvik} åpne saker om avvik i Grep-dataene`}
               />
             </a>
           )}

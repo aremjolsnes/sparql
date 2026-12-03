@@ -165,8 +165,8 @@ export default function AdminPage() {
               : avvik.antall === 0
                 ? "Ingen åpne avvik"
                 : avvik.antall === 1
-                  ? "1 type avvik"
-                  : `${avvik.antall} typer avvik`}
+                  ? "1 åpen sak"
+                  : `${avvik.antall} åpne saker`}
         </span>
       </Link>
 

@@ -80,8 +80,7 @@ const markdownKomponenter: Components = {
 };
 
 /**
- * Åpne issues i sandkasse-repoet, først og fremst «Avvik i Grep-dataene» fra den nattlige
- * innlastingen. GitHub varsler den som er tildelt, men e-posten kommer ikke alltid fram, så
+ * Åpne avviksissues i sandkasse-repoet, én per kontroll i den nattlige innlastingen. GitHub varsler den som er tildelt, men e-posten kommer ikke alltid fram, så
  * denne siden viser det samme. Lukkes issuen (ingen avvik lenger), forsvinner den herfra.
  */
 function AvvikPanel({ avvik }: { avvik: ReturnType<typeof useAvvik> }) {
@@ -91,12 +90,17 @@ function AvvikPanel({ avvik }: { avvik: ReturnType<typeof useAvvik> }) {
     <section className="space-y-3">
       <p className="text-xs text-muted">
         Den nattlige innlastingen til sandkassen melder data som bør sjekkes i Grep som åpne issues i
-        repoet. Issuen oppdateres når avvikene endrer seg, og lukkes når alt er rettet.
+        repoet, én per kontroll. Issuen oppdateres når avvikene endrer seg, og lukkes når alt er rettet.
         {url && (
           <>
             {" "}
-            <a href={url} className="text-link hover:underline" target="_blank" rel="noopener noreferrer">
-              Alle issues på GitHub
+            <a
+              href={`${url}?q=is%3Aissue+label%3Aavvik`}
+              className="text-link hover:underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Alle avviksissues på GitHub
             </a>
           </>
         )}

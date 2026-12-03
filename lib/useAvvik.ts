@@ -16,15 +16,7 @@ export type AvvikIssue = {
 export type AvvikSvar = { url: string; issues: AvvikIssue[] };
 
 /**
- * Antall typer avvik: hver kontroll har sin egen «### »-overskrift i brødteksten, så én issue kan
- * romme flere. En issue uten slike overskrifter teller som én.
- */
-export function antallAvvik(issues: AvvikIssue[]): number {
-  return issues.reduce((sum, i) => sum + Math.max(1, (i.body.match(/^###\s/gm) ?? []).length), 0);
-}
-
-/**
- * Åpne issues i sandkasse-repoet («Avvik i Grep-dataene» fra den nattlige innlastingen), for
+ * Åpne avviksissues i sandkasse-repoet (én per kontroll i den nattlige innlastingen), for
  * admin-brukere. Brukes både av bobla ved «Admin» i topplinja av lenken på /admin og av /admin/avvik.
  * `issues` er null til svaret kommer. Uten token hentes ingenting.
  */
@@ -55,5 +47,5 @@ export function useAvvik(accessToken: string | null | undefined, aktiv = true) {
   }, [accessToken, aktiv]);
 
   const issues = svar?.issues ?? null;
-  return { issues, antall: issues ? antallAvvik(issues) : null, url: svar?.url ?? "", feil };
+  return { issues, antall: issues ? issues.length : null, url: svar?.url ?? "", feil };
 }

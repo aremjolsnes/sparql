@@ -198,9 +198,9 @@ via secret-nøkkelen. Første admin må opprettes manuelt i Supabase (Auth → U
 
 **Avvik i Grep-dataene:** `/admin/avvik` viser åpne issues i sandkasse-repoet
 (`/api/admin/avvik`, samme beskyttelse); `/admin` lenker dit med antallet, og «Admin» i topplinja får en blå boble som lenker rett dit.
-Antallet er typer avvik (én `###`-overskrift per kontroll i issuen), ikke antall issues.
-Den nattlige innlastingen i grep-jena-fuseki melder data som bør sjekkes i Grep som issuen
-«Avvik i Grep-dataene», og brødteksten (én tabell per kontroll) gjengis med react-markdown.
+Den nattlige innlastingen i grep-jena-fuseki lager én issue per kontroll som finner noe, «Avvik: <kontroll>»
+med etiketten `avvik`, og bare de hentes. Brødteksten (en tabell) gjengis med react-markdown. Kontrollene
+er beskrevet i grep-jena-fuseki/docs/kontroller.md.
 Repoet er offentlig, så GitHub-API-et brukes uten token; `GITHUB_TOKEN` og `GITHUB_REPO` er
 valgfrie. Svaret bufres fem minutter. Lagt til 2026-11-20 fordi GitHubs e-postvarsel til den
 tildelte ikke kom fram.

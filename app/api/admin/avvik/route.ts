@@ -5,12 +5,14 @@ import type { AvvikIssue } from "@/lib/useAvvik";
 export const runtime = "nodejs";
 
 /**
- * Åpne issues i sandkasse-repoet, til admin-siden. Den nattlige innlastingen i grep-jena-fuseki
- * skriver avvik i dataene til issuen «Avvik i Grep-dataene» (scripts/rapporter-avvik.sh), og
- * brødteksten holdes lik det siste funnet. Repoet er offentlig, så GitHub-API-et svarer uten token;
+ * Åpne avviksissues i sandkasse-repoet, til admin-siden. Den nattlige innlastingen i grep-jena-fuseki
+ * lager én issue per kontroll som finner noe, «Avvik: <kontroll>» med etiketten «avvik»
+ * (scripts/rapporter-avvik.sh), og brødteksten holdes lik det siste funnet. Kontrollene er beskrevet
+ * i docs/kontroller.md der. Repoet er offentlig, så GitHub-API-et svarer uten token;
  * GITHUB_TOKEN gir bare høyere grense. Svaret bufres i fem minutter.
  */
 const REPO = process.env.GITHUB_REPO || "aremjolsnes/grep-jena-fuseki";
+const ETIKETT = "avvik";
 
 type GitHubIssue = {
   number: number;
@@ -39,7 +41,7 @@ export async function GET(req: NextRequest) {
 
   let res: Response;
   try {
-    res = await fetch(`https://api.github.com/repos/${REPO}/issues?state=open&per_page=50`, {
+    res = await fetch(`https://api.github.com/repos/${REPO}/issues?state=open&labels=${ETIKETT}&per_page=100`, {
       headers,
       next: { revalidate: 300 },
     });
