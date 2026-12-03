@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { filnavn, raderFraTabell, somCsv, somHtml, somMarkdown, somTsv } from "@/lib/tabellEksport";
 
 /** Nærmeste overskrift (h1–h4) før elementet på siden, til filnavnet */
@@ -14,20 +14,26 @@ function overskriftFoer(el: HTMLElement): string {
 
 const TEKST = {
   nb: {
-    csv: "Last ned CSV",
-    teams: "Kopier for Teams",
+    meny: "Last ned som …",
+    csv: "CSV-fil",
+    csvTittel: "Med semikolon, som Excel med norsk oppsett åpner riktig",
+    teams: "Teams (kopierer tabellen)",
     teamsTittel: "Kopierer som HTML-tabell, som Teams, Outlook og Word limer inn som tabell (og Excel som kolonner)",
-    md: "Kopier som Markdown",
+    md: "Markdown (kopierer tabellen)",
+    mdTittel: "Til GitHub, Obsidian og lignende. Teams viser ikke Markdown-tabeller",
     kopiertTeams: "Kopiert. Lim inn i Teams",
     kopiertTekst: "Kopiert som tekst (nettleseren tillot ikke HTML)",
     kopiertMd: "Kopiert som Markdown",
     feil: "Klarte ikke å kopiere",
   },
   en: {
-    csv: "Download CSV",
-    teams: "Copy for Teams",
+    meny: "Download as …",
+    csv: "CSV file",
+    csvTittel: "Semicolon-separated, which Excel with Norwegian settings opens correctly",
+    teams: "Teams (copies the table)",
     teamsTittel: "Copies as an HTML table, which Teams, Outlook and Word paste as a table (and Excel as columns)",
-    md: "Copy as Markdown",
+    md: "Markdown (copies the table)",
+    mdTittel: "For GitHub, Obsidian and the like. Teams does not show Markdown tables",
     kopiertTeams: "Copied. Paste into Teams",
     kopiertTekst: "Copied as text (the browser did not allow HTML)",
     kopiertMd: "Copied as Markdown",
@@ -55,6 +61,29 @@ export default function TabellEksport({
   const t = TEKST[en ? "en" : "nb"];
   const ref = useRef<HTMLDivElement>(null);
   const [melding, setMelding] = useState("");
+  const [aapen, setAapen] = useState(false);
+  const menyRef = useRef<HTMLDivElement>(null);
+
+  // Lukkes ved klikk utenfor og med Escape
+  useEffect(() => {
+    if (!aapen) return;
+    const klikk = (e: MouseEvent) => {
+      if (menyRef.current && !menyRef.current.contains(e.target as Node)) setAapen(false);
+    };
+    const tast = (e: KeyboardEvent) => e.key === "Escape" && setAapen(false);
+    document.addEventListener("mousedown", klikk);
+    document.addEventListener("keydown", tast);
+    return () => {
+      document.removeEventListener("mousedown", klikk);
+      document.removeEventListener("keydown", tast);
+    };
+  }, [aapen]);
+
+  /** Kjører valget og lukker menyen */
+  function velg(handling: () => void) {
+    setAapen(false);
+    handling();
+  }
 
   function rader() {
     const tabell = ref.current?.querySelector("table");
@@ -106,19 +135,43 @@ export default function TabellEksport({
     }
   }
 
-  const knapp = "border border-border rounded px-2 py-0.5 hover:bg-panel-2";
+  const valg = "block w-full text-left px-3 py-1.5 hover:bg-panel-2 whitespace-nowrap";
   return (
     <div ref={ref} className="space-y-1">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <button type="button" onClick={lastNed} className={knapp}>
-          {t.csv}
-        </button>
-        <button type="button" onClick={kopierForTeams} className={knapp} title={t.teamsTittel}>
-          {t.teams}
-        </button>
-        <button type="button" onClick={kopierMarkdown} className={knapp}>
-          {t.md}
-        </button>
+        <div ref={menyRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setAapen(!aapen)}
+            aria-haspopup="menu"
+            aria-expanded={aapen}
+            className="border border-border rounded px-2 py-0.5 hover:bg-panel-2"
+          >
+            {t.meny} ▾
+          </button>
+          {aapen && (
+            <div
+              role="menu"
+              className="absolute left-0 top-full mt-1 z-40 border border-border rounded bg-panel shadow-xl py-1"
+            >
+              <button type="button" role="menuitem" onClick={() => velg(lastNed)} className={valg} title={t.csvTittel}>
+                {t.csv}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => velg(kopierForTeams)}
+                className={valg}
+                title={t.teamsTittel}
+              >
+                {t.teams}
+              </button>
+              <button type="button" role="menuitem" onClick={() => velg(kopierMarkdown)} className={valg} title={t.mdTittel}>
+                {t.md}
+              </button>
+            </div>
+          )}
+        </div>
         <span role="status" className="text-muted">
           {melding}
         </span>
