@@ -82,7 +82,7 @@ fordi de kun er nåbare via Udir-VPN og dermed ikke fra Vercel.
 - Sortering gjøres i spørringen (`ORDER BY`), så settet kommer i ønsket rekkefølge.
 
 Pagineringslenker: sidene nummereres `1 2 3 …`. Gjeldende side er ikke klikkbar; øvrige er.
-Plasseres mellom skrivefeltet og resultatet, til høyre. «Last ned som CSV» plasseres til
+Plasseres mellom skrivefeltet og resultatet, til høyre. «Last ned som …» plasseres til
 venstre for pagineringen.
 
 ## Prefikser
@@ -146,8 +146,9 @@ Mørkt tema. Ikke pixel-tro kopi av GraphDB – funksjonaliteten er det viktige.
   - Faner, navn og spørringstekst persisteres i `localStorage`.
 - **Skrivefelt:** ferdigutfylt med en enkel `?s ?p ?o`-spørring.
   - Knapp nederst til høyre: «Kjør». Hurtigtast: Ctrl+Enter / Cmd+Enter.
-- **Mellom skrivefelt og resultat:** «Last ned som CSV» (til venstre) og paginering (til høyre).
-  «Last ned som CSV» er utvidbar med flere formater senere (JSON m.fl.).
+- **Mellom skrivefelt og resultat:** «Last ned som …» (til venstre) og paginering (til høyre).
+  Menyen laster ned hele resultatet som CSV, .MD (markdown-tabell) eller spørring + .MD, eller kopierer det for Teams
+  (HTML-tabell, pluss tabulatorseparert tekst for Excel) eller som Markdown. Ikke bare siden som vises.
 - **Over tabellen, høyrejustert:** statuslinje, f.eks.
   «Viser resultater fra 1 til 1000 av 2158. Spørringen tok 0,5 sek, 2026-09-10 12:14».
   Aktuelle tall, faktisk tidsbruk, og dato/klokkeslett for kjøringen.

@@ -7,6 +7,7 @@ import Pagination from "@/components/Pagination";
 import Tabs from "@/components/Tabs";
 import EndpointBar from "@/components/EndpointBar";
 import SandboxIcon from "@/components/SandboxIcon";
+import { somHtml, somTsv } from "@/lib/tabellEksport";
 import { BUILTIN_ENDPOINTS, DEFAULT_ENDPOINT_NAME, PAGE_SIZE, Endpoint } from "@/lib/endpoints";
 import { ensurePrefixes, shortenUri } from "@/lib/prefixes";
 import {
@@ -89,6 +90,8 @@ export default function Page() {
   const editorBoxRef = useRef<HTMLDivElement | null>(null);
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const downloadMenuRef = useRef<HTMLDivElement | null>(null);
+  /** Kort melding etter kopiering fra «Last ned som …» */
+  const [kopiMelding, setKopiMelding] = useState("");
 
   const { enabled: authEnabled, user } = useAuth();
   const [remoteReady, setRemoteReady] = useState(false);
@@ -476,6 +479,42 @@ export default function Page() {
 
   type DownloadFormat = "csv" | "md" | "qmd";
 
+  function visKopiMelding(tekst: string) {
+    setKopiMelding(tekst);
+    setTimeout(() => setKopiMelding(""), 2500);
+  }
+
+  /**
+   * Kopierer hele resultatet (ikke bare siden som vises). Teams: HTML-tabell med stilen på hvert element, som Teams,
+   * Outlook og Word limer inn som tabell, pluss tabulatorseparert tekst for Excel. Markdown: samme tabell som .MD-filen.
+   */
+  async function kopierSom(format: "teams" | "md") {
+    setDownloadMenuOpen(false);
+    if (!run || run.kind !== "table") return;
+    const rader = [run.vars, ...run.bindings.map((b) => run.vars.map((v) => b[v]?.value ?? ""))];
+    try {
+      if (format === "teams") {
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              "text/html": new Blob([somHtml(rader)], { type: "text/html" }),
+              "text/plain": new Blob([somTsv(rader)], { type: "text/plain" }),
+            }),
+          ]);
+          visKopiMelding(`Kopiert (${run.bindings.length} rader). Lim inn i Teams`);
+        } catch {
+          await navigator.clipboard.writeText(somTsv(rader));
+          visKopiMelding("Kopiert som tekst (nettleseren tillot ikke HTML)");
+        }
+      } else {
+        await navigator.clipboard.writeText(toMarkdownTable(run.vars, run.bindings));
+        visKopiMelding(`Kopiert som Markdown (${run.bindings.length} rader)`);
+      }
+    } catch {
+      visKopiMelding("Klarte ikke å kopiere");
+    }
+  }
+
   function downloadAs(format: DownloadFormat) {
     if (!run || run.kind !== "table") return;
     const baseName = (activeTab.name ?? "sparql").replace(/[^\w.-]+/g, "_");
@@ -651,9 +690,29 @@ export default function Page() {
                     >
                       Spørring + .MD
                     </button>
+                    <div className="border-t border-border my-1" />
+                    <button
+                      onClick={() => kopierSom("teams")}
+                      className="block w-full text-left px-3 py-2 text-sm hover:bg-panel-2"
+                      title="Kopierer hele resultatet som HTML-tabell, som Teams, Outlook og Word limer inn som tabell (og Excel som kolonner)"
+                    >
+                      Teams (kopierer tabellen)
+                    </button>
+                    <button
+                      onClick={() => kopierSom("md")}
+                      className="block w-full text-left px-3 py-2 text-sm hover:bg-panel-2"
+                      title="Til GitHub, Obsidian og lignende. Teams viser ikke Markdown-tabeller"
+                    >
+                      Markdown (kopierer tabellen)
+                    </button>
                   </div>
                 )}
               </div>
+              {kopiMelding && (
+                <span role="status" className="text-xs text-muted mr-auto">
+                  {kopiMelding}
+                </span>
+              )}
               {run?.kind === "table" && (
                 <Pagination page={page} pageCount={pageCount} onChange={setPage} />
               )}
