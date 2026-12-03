@@ -1,0 +1,234 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useAuth } from "@/components/AuthProvider";
+import RepoFot, { WORKBENCH_REPO } from "@/components/RepoFot";
+import { HUSKELISTE_TYPER, type HuskelisteRad, type HuskelisteSvar } from "@/lib/huskeliste";
+
+type Spraak = "begge" | "engelsk" | "nordsamisk";
+
+const SANDKASSE_REPO = { github: "aremjolsnes/grep-jena-fuseki" };
+
+function typeNavn(type: string) {
+  return HUSKELISTE_TYPER.find((t) => t.type === type)?.navn ?? type;
+}
+
+/** CSV med semikolon, som Excel med norsk oppsett åpner riktig */
+function lagCsv(rader: HuskelisteRad[]) {
+  const felt = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const linjer = [
+    ["Type", "Kode", "Tittel", "Mangler engelsk", "Mangler nordsamisk"].join(";"),
+    ...rader.map((r) =>
+      [typeNavn(r.type), r.kode, r.tittel, r.manglerEngelsk ? "ja" : "", r.manglerNordsamisk ? "ja" : ""]
+        .map(felt)
+        .join(";"),
+    ),
+  ];
+  // Byte-order-merket får Excel til å lese filen som UTF-8
+  return String.fromCharCode(0xfeff) + linjer.join("\r\n");
+}
+
+export default function HuskelistePage() {
+  const { enabled, loading, user, profile, accessToken } = useAuth();
+  const isAdmin = profile?.role === "admin";
+  const [svar, setSvar] = useState<HuskelisteSvar | null>(null);
+  const [feil, setFeil] = useState<string | null>(null);
+  const [spraak, setSpraak] = useState<Spraak>("begge");
+  const [type, setType] = useState<string>("alle");
+
+  useEffect(() => {
+    if (loading || !isAdmin || !accessToken) return;
+    let avbrutt = false;
+    fetch("/api/admin/huskeliste", { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+        return json as HuskelisteSvar;
+      })
+      .then(
+        (json) => {
+          if (!avbrutt) setSvar(json);
+        },
+        (e) => {
+          if (!avbrutt) setFeil((e as Error).message);
+        },
+      );
+    return () => {
+      avbrutt = true;
+    };
+  }, [loading, isAdmin, accessToken]);
+
+  const synlige = useMemo(() => {
+    const rader = svar?.rader ?? [];
+    return rader.filter(
+      (r) =>
+        (type === "alle" || r.type === type) &&
+        (spraak === "begge" ||
+          (spraak === "engelsk" && r.manglerEngelsk) ||
+          (spraak === "nordsamisk" && r.manglerNordsamisk)),
+    );
+  }, [svar, spraak, type]);
+
+  if (loading) return <div className="p-6 text-muted">Laster …</div>;
+
+  if (!enabled) {
+    return <div className="p-6 text-muted">Innlogging er ikke satt opp i dette miljøet.</div>;
+  }
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="p-6 space-y-2">
+        <p className="text-sm">Du har ikke tilgang til denne siden.</p>
+        <Link href="/" className="text-link hover:underline text-sm">
+          Tilbake til workbench
+        </Link>
+      </div>
+    );
+  }
+
+  function lastNed() {
+    const blob = new Blob([lagCsv(synlige)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `huskeliste-titler-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  const velg = "bg-panel-2 border border-border rounded px-2 py-1 text-sm";
+
+  return (
+    <div className="max-w-4xl mx-auto p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">Huskeliste: titler som mangler</h1>
+        <Link href="/admin" className="text-link hover:underline text-sm">
+          Til admin
+        </Link>
+      </div>
+
+      <p className="text-xs text-muted">
+        Publiserte læreplaner, fagkoder, opplæringsfag, programområder og utdanningsprogram som gjelder i dag, men
+        mangler engelsk eller nordsamisk tittel. Ikke feil i dataene, men oversettelser som gjenstår, til de
+        fagansvarlige. LK06 er holdt utenfor. Hentet fra Grep-sandkassen, som lastes inn hver natt.
+      </p>
+
+      {feil && (
+        <p
+          className="text-sm rounded border px-3 py-2"
+          style={{
+            background: "var(--danger-bg)",
+            borderColor: "var(--danger-border)",
+            color: "var(--danger-fg)",
+          }}
+        >
+          Klarte ikke å hente lista: {feil}
+        </p>
+      )}
+      {!feil && !svar && (
+        <p className="text-sm text-muted">Henter fra sandkassen … (kan ta litt tid hvis den har sovet)</p>
+      )}
+
+      {svar && (
+        <>
+          <div className="border border-border rounded overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-panel-2">
+                <tr>
+                  <th className="text-left px-3 py-2 font-semibold">Type</th>
+                  <th className="text-right px-3 py-2 font-semibold">Mangler engelsk</th>
+                  <th className="text-right px-3 py-2 font-semibold">Mangler nordsamisk</th>
+                </tr>
+              </thead>
+              <tbody>
+                {HUSKELISTE_TYPER.map((t) => {
+                  const rader = svar.rader.filter((r) => r.type === t.type);
+                  return (
+                    <tr key={t.type} className="border-t border-border">
+                      <td className="px-3 py-1.5">{t.navn}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">
+                        {rader.filter((r) => r.manglerEngelsk).length}
+                      </td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">
+                        {rader.filter((r) => r.manglerNordsamisk).length}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="text-sm flex items-center gap-2">
+              Mangler
+              <select value={spraak} onChange={(e) => setSpraak(e.target.value as Spraak)} className={velg}>
+                <option value="begge">engelsk eller nordsamisk</option>
+                <option value="engelsk">engelsk</option>
+                <option value="nordsamisk">nordsamisk</option>
+              </select>
+            </label>
+            <label className="text-sm flex items-center gap-2">
+              Type
+              <select value={type} onChange={(e) => setType(e.target.value)} className={velg}>
+                <option value="alle">alle</option>
+                {HUSKELISTE_TYPER.map((t) => (
+                  <option key={t.type} value={t.type}>
+                    {t.navn}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="text-xs text-muted">{synlige.length} rader</span>
+            <button
+              onClick={lastNed}
+              disabled={synlige.length === 0}
+              className="ml-auto border border-border rounded px-3 py-1 text-sm hover:bg-panel-2 disabled:opacity-60"
+            >
+              Last ned CSV
+            </button>
+          </div>
+
+          <div className="border border-border rounded overflow-auto max-h-[70vh]">
+            <table className="w-full text-sm">
+              <thead className="bg-panel-2 sticky top-0">
+                <tr>
+                  <th className="text-left px-3 py-2 font-semibold">Type</th>
+                  <th className="text-left px-3 py-2 font-semibold">Kode</th>
+                  <th className="text-left px-3 py-2 font-semibold">Tittel</th>
+                  <th className="text-center px-3 py-2 font-semibold">Engelsk</th>
+                  <th className="text-center px-3 py-2 font-semibold">Nordsamisk</th>
+                </tr>
+              </thead>
+              <tbody>
+                {synlige.map((r) => (
+                  <tr key={`${r.type}-${r.kode}`} className="border-t border-border">
+                    <td className="px-3 py-1.5 text-muted whitespace-nowrap">{typeNavn(r.type)}</td>
+                    <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">{r.kode}</td>
+                    <td className="px-3 py-1.5">{r.tittel}</td>
+                    <td className="px-3 py-1.5 text-center">{r.manglerEngelsk ? "mangler" : ""}</td>
+                    <td className="px-3 py-1.5 text-center">{r.manglerNordsamisk ? "mangler" : ""}</td>
+                  </tr>
+                ))}
+                {synlige.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-4 text-muted text-center">
+                      Ingenting mangler med dette utvalget.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      <RepoFot
+        kilder={[
+          { rolle: "Siden", repo: WORKBENCH_REPO },
+          { rolle: "Dataene", repo: SANDKASSE_REPO },
+        ]}
+      />
+    </div>
+  );
+}

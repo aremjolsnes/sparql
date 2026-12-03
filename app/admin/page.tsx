@@ -170,6 +170,14 @@ export default function AdminPage() {
         </span>
       </Link>
 
+      <Link
+        href="/admin/huskeliste"
+        className="flex items-center justify-between border border-border rounded bg-panel px-4 py-3 hover:bg-panel-2"
+      >
+        <span className="text-sm font-medium text-link">Huskeliste: titler som mangler</span>
+        <span className="text-xs text-muted">Engelsk og nordsamisk, til de fagansvarlige</span>
+      </Link>
+
       <h2 className="text-base font-semibold pt-2">Brukere</h2>
 
       {err && (
