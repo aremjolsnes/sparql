@@ -35,7 +35,7 @@ export default function AvvikPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold">
           Avvik i Grep-dataene
-          {avvik.issues && avvik.issues.length > 0 && <Boble antall={avvik.issues.length} />}
+          {avvik.antall !== null && avvik.antall > 0 && <Boble antall={avvik.antall} />}
         </h1>
         <Link href="/admin" className="text-link hover:underline text-sm">
           Til admin

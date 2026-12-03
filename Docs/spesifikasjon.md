@@ -197,7 +197,8 @@ Miljøvariabler: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_K
 via secret-nøkkelen. Første admin må opprettes manuelt i Supabase (Auth → Users).
 
 **Avvik i Grep-dataene:** `/admin/avvik` viser åpne issues i sandkasse-repoet
-(`/api/admin/avvik`, samme beskyttelse); `/admin` lenker dit med antallet, og «Admin» i topplinja får en blå boble med antallet.
+(`/api/admin/avvik`, samme beskyttelse); `/admin` lenker dit med antallet, og «Admin» i topplinja får en blå boble som lenker rett dit.
+Antallet er typer avvik (én `###`-overskrift per kontroll i issuen), ikke antall issues.
 Den nattlige innlastingen i grep-jena-fuseki melder data som bør sjekkes i Grep som issuen
 «Avvik i Grep-dataene», og brødteksten (én tabell per kontroll) gjengis med react-markdown.
 Repoet er offentlig, så GitHub-API-et brukes uten token; `GITHUB_TOKEN` og `GITHUB_REPO` er

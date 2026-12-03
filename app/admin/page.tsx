@@ -155,18 +155,18 @@ export default function AdminPage() {
       >
         <span className="text-sm font-medium text-link">
           Avvik i Grep-dataene
-          {avvik.issues && avvik.issues.length > 0 && <Boble antall={avvik.issues.length} />}
+          {avvik.antall !== null && avvik.antall > 0 && <Boble antall={avvik.antall} />}
         </span>
         <span className="text-xs text-muted">
           {avvik.feil
             ? "Klarte ikke å hente fra GitHub"
-            : avvik.issues === null
+            : avvik.antall === null
               ? "Henter …"
-              : avvik.issues.length === 0
+              : avvik.antall === 0
                 ? "Ingen åpne avvik"
-                : avvik.issues.length === 1
-                  ? "1 åpen sak"
-                  : `${avvik.issues.length} åpne saker`}
+                : avvik.antall === 1
+                  ? "1 type avvik"
+                  : `${avvik.antall} typer avvik`}
         </span>
       </Link>
 

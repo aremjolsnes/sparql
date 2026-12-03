@@ -8,8 +8,7 @@ export default function AuthBar() {
   const { enabled, loading, user, profile, accessToken, signOut } = useAuth();
   // Åpne avvik i Grep-dataene (issues i sandkasse-repoet), bare for admin. Svaret bufres på serveren.
   const erAdmin = profile?.role === "admin";
-  const { issues } = useAvvik(accessToken, erAdmin);
-  const antallAvvik = issues?.length ?? 0;
+  const antallAvvik = useAvvik(accessToken, erAdmin).antall ?? 0;
 
   if (!enabled || loading) return null;
 
@@ -29,15 +28,19 @@ export default function AuthBar() {
   return (
     <div className="flex items-center gap-3 text-sm">
       {erAdmin && (
-        <a href="/admin" className="text-link hover:underline">
-          Admin
+        <span>
+          <a href="/admin" className="text-link hover:underline">
+            Admin
+          </a>
           {antallAvvik > 0 && (
-            <Boble
-              antall={antallAvvik}
-              title={antallAvvik === 1 ? "1 åpen sak om avvik i Grep-dataene" : `${antallAvvik} åpne saker om avvik i Grep-dataene`}
-            />
+            <a href="/admin/avvik" className="hover:brightness-110">
+              <Boble
+                antall={antallAvvik}
+                title={antallAvvik === 1 ? "1 type avvik i Grep-dataene" : `${antallAvvik} typer avvik i Grep-dataene`}
+              />
+            </a>
           )}
-        </a>
+        </span>
       )}
       <a href="/profil" className="text-link hover:underline" title="Profil og passord">
         {name}
