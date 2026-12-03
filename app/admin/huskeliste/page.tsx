@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import TabellEksport from "@/components/TabellEksport";
 import RepoFot, { WORKBENCH_REPO } from "@/components/RepoFot";
-import { HUSKELISTE_TYPER, type HuskelisteSvar } from "@/lib/huskeliste";
+import { HUSKELISTE_TYPER, medAkutt, type HuskelisteSvar } from "@/lib/huskeliste";
 
 type Spraak = "begge" | "engelsk" | "nordsamisk";
 
@@ -78,16 +78,17 @@ export default function HuskelistePage() {
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Huskeliste: titler som mangler</h1>
+        <h1 className="text-lg font-semibold">Huskeliste til de fagansvarlige</h1>
         <Link href="/admin" className="text-link hover:underline text-sm">
           Til admin
         </Link>
       </div>
 
+      <h2 className="text-base font-semibold">Titler som mangler</h2>
       <p className="text-xs text-muted">
         Publiserte læreplaner, fagkoder, opplæringsfag, programområder og utdanningsprogram som gjelder i dag, men
-        mangler engelsk eller nordsamisk tittel. Ikke feil i dataene, men oversettelser som gjenstår, til de
-        fagansvarlige. LK06 er holdt utenfor. Hentet fra Grep-sandkassen, som lastes inn hver natt.
+        mangler engelsk eller nordsamisk tittel. Ikke feil i dataene, men oversettelser som gjenstår. LK06 er holdt
+        utenfor. Hentet fra Grep-sandkassen, som lastes inn hver natt.
       </p>
 
       {feil && (
@@ -187,6 +188,52 @@ export default function HuskelistePage() {
                     <tr data-ikke-eksport>
                       <td colSpan={5} className="px-3 py-4 text-muted text-center">
                         Ingenting mangler med dette utvalget.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </TabellEksport>
+
+          <h2 className="text-base font-semibold pt-4">Skrivefeil: grav aksent der det skal være akutt</h2>
+          <p className="text-xs text-muted">
+            Ord med grav aksent der norsk har akutt, for eksempel «idè» for «idé» og «èn» for «én», på objekter
+            som ikke er utgått. Nynorske former med ò som Nynorskordboka tillater (òg, ròte, hòl), er ikke med.
+            LK06 er holdt utenfor. Det samme meldes som avvik på{" "}
+            <Link href="/admin/avvik" className="text-link hover:underline">
+              /admin/avvik
+            </Link>
+            .
+          </p>
+          <TabellEksport navn="huskeliste-skrivefeil">
+            <div className="border border-border rounded overflow-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-panel-2">
+                  <tr>
+                    <th className="text-left px-3 py-2 font-semibold">Kode</th>
+                    <th className="text-left px-3 py-2 font-semibold">Står</th>
+                    <th className="text-left px-3 py-2 font-semibold">Bør være</th>
+                    <th className="text-left px-3 py-2 font-semibold">Hvor</th>
+                    <th className="text-left px-3 py-2 font-semibold">Språk</th>
+                    <th className="text-left px-3 py-2 font-semibold">Utdrag</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {svar.skrivefeil.map((r) => (
+                    <tr key={`${r.kode}-${r.ord}`} className="border-t border-border align-top">
+                      <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">{r.kode}</td>
+                      <td className="px-3 py-1.5 whitespace-nowrap">{r.ord}</td>
+                      <td className="px-3 py-1.5 whitespace-nowrap">{medAkutt(r.ord)}</td>
+                      <td className="px-3 py-1.5 text-muted">{r.egenskaper}</td>
+                      <td className="px-3 py-1.5 text-muted whitespace-nowrap">{r.spraak}</td>
+                      <td className="px-3 py-1.5 text-xs">{r.utdrag}</td>
+                    </tr>
+                  ))}
+                  {svar.skrivefeil.length === 0 && (
+                    <tr data-ikke-eksport>
+                      <td colSpan={6} className="px-3 py-4 text-muted text-center">
+                        Ingen funnet.
                       </td>
                     </tr>
                   )}

@@ -204,6 +204,12 @@ er beskrevet i grep-jena-fuseki/docs/kontroller.md.
 Over hver tabell er en meny, «Last ned som …», for å laste den ned som CSV (semikolon, BOM), kopiere den for Teams (HTML med stilen
 på hvert element, pluss tabulatorseparert tekst for Excel) og kopiere den som Markdown (components/TabellEksport.tsx). Den samme menyen står over tabellene på /admin, /admin/huskeliste og
 dokumentasjonssidene (der på engelsk med &lang=en); rader og celler merket data-ikke-eksport, og kolonner med tom overskrift, tas ikke med.
+
+**Huskeliste til de fagansvarlige:** `/admin/huskeliste` (`/api/admin/huskeliste`, samme beskyttelse) viser to lister fra
+sandkassen, uten LK06: titler som mangler på engelsk eller nordsamisk (publiserte læreplaner, fagkoder, opplæringsfag,
+programområder og utdanningsprogram som gjelder i dag), og skrivefeil med grav aksent der det skal være akutt («idè» for
+«idé»), med forslag til retting. Skrivefeilene bruker samme spørring som kontrollen i grep-jena-fuseki og meldes også
+som avvik. Svaret bufres en time.
 Repoet er offentlig, så GitHub-API-et brukes uten token; `GITHUB_TOKEN` og `GITHUB_REPO` er
 valgfrie. Svaret bufres fem minutter. Lagt til 2026-11-20 fordi GitHubs e-postvarsel til den
 tildelte ikke kom fram.

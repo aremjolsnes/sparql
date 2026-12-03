@@ -1,12 +1,13 @@
 import { NextRequest } from "next/server";
 import { requireAdmin, adminConfigured } from "@/lib/supabase/admin";
-import { HUSKELISTE_TYPER, type HuskelisteRad, type HuskelisteSvar } from "@/lib/huskeliste";
+import { HUSKELISTE_TYPER, type HuskelisteRad, type HuskelisteSvar, type SkrivefeilRad } from "@/lib/huskeliste";
 
 export const runtime = "nodejs";
 
 /**
  * Huskeliste til de fagansvarlige: publiserte objekter som gjelder i dag, men mangler engelsk eller
- * nordsamisk tittel. Ikke et avvik i dataene, men oversettelser som gjenstår. Hentes fra Grep-sandkassen
+ * nordsamisk tittel (ikke et avvik i dataene, men oversettelser som gjenstår), og skrivefeil: grav aksent
+ * der det skal være akutt, samme spørring som kontrollen i grep-jena-fuseki/scripts/nattlig-innlasting.sh. Hentes fra Grep-sandkassen
  * (grep-jena-fuseki), som lastes inn hver natt, så svaret bufres en time.
  *
  * LK06 er holdt utenfor (udir:revisjon udir:LK06 i urn:graph:utledet): det er historie. Fagkoder,
@@ -33,7 +34,53 @@ SELECT ?type ?kode (SAMPLE(?nb) AS ?tittel) ?manglerEng ?manglerSme WHERE {
 } GROUP BY ?type ?kode ?manglerEng ?manglerSme ORDER BY ?type ?kode
 `;
 
+/**
+ * Grav aksent der det skal være akutt («idè» for «idé»). è, ì og ù overalt, ò bare utenfor nynorsk (Nynorskordboka
+ * tillater òg, ròte, hòl; default er ofte en kopi av nno), à er utelatt («4 à 5»). Ikke utgått, ikke LK06.
+ */
+const SKRIVEFEIL = `
+PREFIX u: <http://psi.udir.no/ontologi/kl06/>
+PREFIX udir: <http://psi.udir.no/ontologi/>
+SELECT ?k (GROUP_CONCAT(DISTINCT ?e; separator=" og ") AS ?egenskaper) (GROUP_CONCAT(DISTINCT ?spraak; separator=" ") AS ?spraakene) ?ord (SAMPLE(?utdrag0) AS ?utdrag) WHERE {
+  GRAPH <urn:graph:grep> {
+    ?s ?p ?t
+    FILTER(isLiteral(?t) && DATATYPE(?t) IN (<http://www.w3.org/1999/02/22-rdf-syntax-ns#langString>, <http://www.w3.org/2001/XMLSchema#string>))
+    FILTER(REGEX(STR(?t), "[èìùÈÌÙòÒ]"))
+    FILTER NOT EXISTS { ?s u:status <https://data.udir.no/kl06/v201906/status/status_utgaatt> }
+    OPTIONAL { ?s u:kode ?kode }
+  }
+  FILTER NOT EXISTS { GRAPH <urn:graph:utledet> { ?s udir:revisjon udir:LK06 } }
+  BIND(IF(LANG(?t) = "", "-", LANG(?t)) AS ?spraak)
+  BIND(IF(?spraak IN ("nob", "eng", "sme", "-"), "[èìùÈÌÙòÒ]", "[èìùÈÌÙ]") AS ?klasse)
+  BIND(CONCAT('[^ ,.;:!?()"]*', ?klasse, '[^ ,.;:!?()"]*') AS ?ordmonster)
+  BIND(REPLACE(REPLACE(STR(?t), "<[^>]*>", " "), '[\\\\s"]+', " ") AS ?linje)
+  FILTER(REGEX(?linje, ?klasse))
+  BIND(REPLACE(?linje, CONCAT("^.*?(", ?ordmonster, ").*$"), "$1", "s") AS ?ord)
+  BIND(REPLACE(?linje, CONCAT("^.*?(.{0,40})(", ?ordmonster, ")(.{0,40}).*$"), "…$1$2$3…", "s") AS ?utdrag0)
+  BIND(COALESCE(?kode, STR(?s)) AS ?k)
+  BIND(STRAFTER(STR(?p), "kl06/") AS ?e)
+} GROUP BY ?k ?ord ORDER BY ?k ?ord
+`;
+
 type Binding = Record<string, { value: string } | undefined>;
+
+/** SELECT mot sandkassen. Sandkassen lastes inn om natten, så svaret bufres en time (også POST, med force-cache). */
+async function sporr(sporring: string): Promise<Binding[]> {
+  const res = await fetch(ENDEPUNKT, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/sparql-results+json",
+    },
+    body: new URLSearchParams({ query: sporring }),
+    cache: "force-cache",
+    next: { revalidate: 3600 },
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!res.ok) throw new Error(`Sandkassen svarte ${res.status}.`);
+  const json = (await res.json()) as { results: { bindings: Binding[] } };
+  return json.results.bindings;
+}
 
 export async function GET(req: NextRequest) {
   if (!adminConfigured()) {
@@ -42,39 +89,32 @@ export async function GET(req: NextRequest) {
   const caller = await requireAdmin(req);
   if (caller instanceof Response) return caller;
 
-  let res: Response;
+  let titler: Binding[], feil: Binding[];
   try {
-    res = await fetch(ENDEPUNKT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Accept: "application/sparql-results+json",
-      },
-      body: new URLSearchParams({ query: SPORRING }),
-      // Sandkassen lastes inn om natten, så svaret bufres en time (også POST, med force-cache)
-      cache: "force-cache",
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(90_000),
-    });
+    [titler, feil] = await Promise.all([sporr(SPORRING), sporr(SKRIVEFEIL)]);
   } catch (e) {
     return Response.json(
       { error: `Fikk ikke svar fra sandkassen: ${(e as Error).message}` },
       { status: 502 },
     );
   }
-  if (!res.ok) {
-    return Response.json({ error: `Sandkassen svarte ${res.status}.` }, { status: 502 });
-  }
 
-  const json = (await res.json()) as { results: { bindings: Binding[] } };
-  const rader: HuskelisteRad[] = json.results.bindings.map((b) => ({
+  const rader: HuskelisteRad[] = titler.map((b) => ({
     type: (b.type?.value ?? "").replace("http://psi.udir.no/ontologi/kl06/", ""),
     kode: b.kode?.value ?? "",
     tittel: (b.tittel?.value ?? "").trim(),
     manglerEngelsk: b.manglerEng?.value === "true",
     manglerNordsamisk: b.manglerSme?.value === "true",
   }));
+  const skrivefeil: SkrivefeilRad[] = feil.map((b) => ({
+    kode: b.k?.value ?? "",
+    egenskaper: b.egenskaper?.value ?? "",
+    // default er som regel en kopi av nob eller nno, så den vises bare når den er alene
+    spraak: (b.spraakene?.value ?? "").split(" ").filter((x, _, alle) => x !== "default" || alle.length === 1).join(" "),
+    ord: b.ord?.value ?? "",
+    utdrag: (b.utdrag?.value ?? "").replace(/\s+/g, " ").trim(),
+  }));
 
-  const svar: HuskelisteSvar = { endepunkt: ENDEPUNKT, hentet: new Date().toISOString(), rader };
+  const svar: HuskelisteSvar = { endepunkt: ENDEPUNKT, hentet: new Date().toISOString(), rader, skrivefeil };
   return Response.json(svar);
 }
