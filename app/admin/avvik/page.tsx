@@ -5,6 +5,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useAuth } from "@/components/AuthProvider";
 import Boble from "@/components/Boble";
+import TabellEksport from "@/components/TabellEksport";
 import RepoFot, { WORKBENCH_REPO, repoFraGithubUrl } from "@/components/RepoFot";
 import { useAvvik } from "@/lib/useAvvik";
 
@@ -56,8 +57,8 @@ export default function AvvikPage() {
   );
 }
 
-/** Markdown fra GitHub-issuen: en overskrift og en tabell per kontroll */
-const markdownKomponenter: Components = {
+/** Markdown fra GitHub-issuen: en overskrift og en tabell per kontroll. Tabellene kan lastes ned og kopieres. */
+const markdownKomponenter = (navn: string): Components => ({
   h3: ({ children }) => <h3 className="text-sm font-semibold mt-4">{children}</h3>,
   p: ({ children }) => <p className="text-sm leading-relaxed">{children}</p>,
   a: ({ href, children }) => (
@@ -69,15 +70,17 @@ const markdownKomponenter: Components = {
     <code className="font-mono text-[0.85em] rounded bg-panel-2 px-1 py-0.5">{children}</code>
   ),
   table: ({ children }) => (
-    <div className="overflow-auto">
-      <table className="text-xs border-collapse">{children}</table>
-    </div>
+    <TabellEksport navn={navn}>
+      <div className="overflow-auto">
+        <table className="text-xs border-collapse">{children}</table>
+      </div>
+    </TabellEksport>
   ),
   th: ({ children }) => (
     <th className="border border-border bg-panel-2 px-2 py-1 text-left font-semibold">{children}</th>
   ),
   td: ({ children }) => <td className="border border-border px-2 py-1 align-top">{children}</td>,
-};
+});
 
 /**
  * Åpne avviksissues i sandkasse-repoet, én per kontroll i den nattlige innlastingen. GitHub varsler den som er tildelt, men e-posten kommer ikke alltid fram, så
@@ -143,7 +146,7 @@ function AvvikPanel({ avvik }: { avvik: ReturnType<typeof useAvvik> }) {
             </span>
           </summary>
           <div className="px-4 pb-4 space-y-2 border-t border-border pt-3">
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownKomponenter}>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownKomponenter(i.title)}>
               {i.body}
             </ReactMarkdown>
           </div>

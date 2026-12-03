@@ -201,6 +201,8 @@ via secret-nøkkelen. Første admin må opprettes manuelt i Supabase (Auth → U
 Den nattlige innlastingen i grep-jena-fuseki lager én issue per kontroll som finner noe, «Avvik: <kontroll>»
 med etiketten `avvik`, og bare de hentes. Brødteksten (en tabell) gjengis med react-markdown. Kontrollene
 er beskrevet i grep-jena-fuseki/docs/kontroller.md.
+Over hver tabell er knapper for å laste den ned som CSV (semikolon, BOM), kopiere den for Teams (HTML med stilen
+på hvert element, pluss tabulatorseparert tekst for Excel) og kopiere den som Markdown (components/TabellEksport.tsx).
 Repoet er offentlig, så GitHub-API-et brukes uten token; `GITHUB_TOKEN` og `GITHUB_REPO` er
 valgfrie. Svaret bufres fem minutter. Lagt til 2026-11-20 fordi GitHubs e-postvarsel til den
 tildelte ikke kom fram.
