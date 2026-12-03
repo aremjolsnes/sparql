@@ -5,11 +5,24 @@
 
 export type Rader = string[][];
 
-/** Teksten i hver celle i en HTML-tabell, rad for rad (thead og tbody) */
+/** Det som skal holdes utenfor eksporten: knapper, ikoner, «ingen rader»-rader og lignende */
+export const IKKE_EKSPORT = "data-ikke-eksport";
+
+/**
+ * Teksten i hver celle i en HTML-tabell, rad for rad (thead og tbody). Rader, celler og deler av celler
+ * merket med data-ikke-eksport hoppes over, og det gjør også kolonner der overskriften er tom (knapper).
+ */
 export function raderFraTabell(tabell: HTMLTableElement): Rader {
-  return Array.from(tabell.rows).map((rad) =>
-    Array.from(rad.cells).map((celle) => (celle.textContent ?? "").replace(/\s+/g, " ").trim()),
-  );
+  const tekst = (celle: HTMLTableCellElement) => {
+    const kopi = celle.cloneNode(true) as HTMLElement;
+    kopi.querySelectorAll(`[${IKKE_EKSPORT}], button`).forEach((e) => e.remove());
+    return (kopi.textContent ?? "").replace(/\s+/g, " ").trim();
+  };
+  const rader = Array.from(tabell.rows)
+    .filter((rad) => !rad.hasAttribute(IKKE_EKSPORT))
+    .map((rad) => Array.from(rad.cells).filter((c) => !c.hasAttribute(IKKE_EKSPORT)).map(tekst));
+  const tomme = new Set((rader[0] ?? []).flatMap((v, i) => (v === "" ? [i] : [])));
+  return tomme.size ? rader.map((r) => r.filter((_, i) => !tomme.has(i))) : rader;
 }
 
 /** CSV med semikolon og byte-order-merke, som Excel med norsk oppsett åpner riktig som UTF-8 */

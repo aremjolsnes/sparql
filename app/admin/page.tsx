@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import Boble from "@/components/Boble";
+import TabellEksport from "@/components/TabellEksport";
 import RepoFot, { WORKBENCH_REPO } from "@/components/RepoFot";
 import { useAvvik } from "@/lib/useAvvik";
 
@@ -235,68 +236,71 @@ export default function AdminPage() {
         </p>
       </form>
 
-      <div className="border border-border rounded overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-panel-2">
-            <tr>
-              <th className="text-left px-3 py-2 font-semibold">E-post</th>
-              <th className="text-left px-3 py-2 font-semibold">Rolle</th>
-              <th className="text-left px-3 py-2 font-semibold">Sist innlogget</th>
-              <th className="px-3 py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id} className="border-t border-border">
-                <td className="px-3 py-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    {u.active && (
-                      <span
-                        title="Har satt eget passord – tatt tjenesten i bruk"
-                        aria-label="Aktiv bruker"
-                        style={{ color: "#3fb950" }}
-                      >
-                        ✓
-                      </span>
-                    )}
-                    {u.email}
-                  </span>
-                </td>
-                <td className="px-3 py-2">{u.role}</td>
-                <td className="px-3 py-2 text-muted">
-                  {u.last_sign_in_at
-                    ? new Date(u.last_sign_in_at).toLocaleString("nb-NO")
-                    : "aldri"}
-                </td>
-                <td className="px-3 py-2">
-                  <div className="flex gap-3 justify-end text-xs">
-                    <button onClick={() => resetPassword(u)} className="text-link hover:underline">
-                      Nytt passord
-                    </button>
-                    <button onClick={() => toggleRole(u)} className="text-link hover:underline">
-                      {u.role === "admin" ? "Gjør til member" : "Gjør til admin"}
-                    </button>
-                    <button
-                      onClick={() => removeUser(u)}
-                      className="hover:underline"
-                      style={{ color: "var(--danger-fg)" }}
-                    >
-                      Slett
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {users.length === 0 && (
+      <TabellEksport navn="brukere">
+        <div className="border border-border rounded overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-panel-2">
               <tr>
-                <td colSpan={4} className="px-3 py-4 text-muted text-center">
-                  Ingen brukere ennå.
-                </td>
+                <th className="text-left px-3 py-2 font-semibold">E-post</th>
+                <th className="text-left px-3 py-2 font-semibold">Rolle</th>
+                <th className="text-left px-3 py-2 font-semibold">Sist innlogget</th>
+                <th className="px-3 py-2" />
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id} className="border-t border-border">
+                  <td className="px-3 py-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      {u.active && (
+                        <span
+                          title="Har satt eget passord – tatt tjenesten i bruk"
+                          data-ikke-eksport
+                          aria-label="Aktiv bruker"
+                          style={{ color: "#3fb950" }}
+                        >
+                          ✓
+                        </span>
+                      )}
+                      {u.email}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2">{u.role}</td>
+                  <td className="px-3 py-2 text-muted">
+                    {u.last_sign_in_at
+                      ? new Date(u.last_sign_in_at).toLocaleString("nb-NO")
+                      : "aldri"}
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex gap-3 justify-end text-xs">
+                      <button onClick={() => resetPassword(u)} className="text-link hover:underline">
+                        Nytt passord
+                      </button>
+                      <button onClick={() => toggleRole(u)} className="text-link hover:underline">
+                        {u.role === "admin" ? "Gjør til member" : "Gjør til admin"}
+                      </button>
+                      <button
+                        onClick={() => removeUser(u)}
+                        className="hover:underline"
+                        style={{ color: "var(--danger-fg)" }}
+                      >
+                        Slett
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {users.length === 0 && (
+                <tr data-ikke-eksport>
+                  <td colSpan={4} className="px-3 py-4 text-muted text-center">
+                    Ingen brukere ennå.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </TabellEksport>
 
       <RepoFot kilder={[{ rolle: "Siden", repo: WORKBENCH_REPO }]} />
     </div>

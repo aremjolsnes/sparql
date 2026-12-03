@@ -7,6 +7,7 @@ import KodeBlokk from "@/components/KodeBlokk";
 import Mermaid from "@/components/Mermaid";
 import RepoFot, { WORKBENCH_REPO, repoFraGithubUrl } from "@/components/RepoFot";
 import SpraakLenke from "@/components/SpraakLenke";
+import TabellEksport from "@/components/TabellEksport";
 import { DOK_SPRAAK_COOKIE } from "@/lib/dokSpraak";
 import { BUILTIN_ENDPOINTS, type DocPage } from "@/lib/endpoints";
 
@@ -175,9 +176,11 @@ export default async function DokumentasjonPage(props: PageProps<"/dokumentasjon
         <code className="font-mono text-[0.85em] rounded bg-panel-2 px-1 py-0.5">{children}</code>
       ),
     table: ({ children }) => (
-      <div className="overflow-auto">
-        <table className="text-xs border-collapse">{children}</table>
-      </div>
+      <TabellEksport navn={valgt.id} medOverskrift en={en}>
+        <div className="overflow-auto">
+          <table className="text-xs border-collapse">{children}</table>
+        </div>
+      </TabellEksport>
     ),
     th: ({ children }) => (
       <th className="border border-border bg-panel-2 px-2 py-1 text-left font-semibold">

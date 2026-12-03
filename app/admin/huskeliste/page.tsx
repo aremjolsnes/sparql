@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import TabellEksport from "@/components/TabellEksport";
 import RepoFot, { WORKBENCH_REPO } from "@/components/RepoFot";
-import { HUSKELISTE_TYPER, type HuskelisteRad, type HuskelisteSvar } from "@/lib/huskeliste";
+import { HUSKELISTE_TYPER, type HuskelisteSvar } from "@/lib/huskeliste";
 
 type Spraak = "begge" | "engelsk" | "nordsamisk";
 
@@ -12,21 +13,6 @@ const SANDKASSE_REPO = { github: "aremjolsnes/grep-jena-fuseki" };
 
 function typeNavn(type: string) {
   return HUSKELISTE_TYPER.find((t) => t.type === type)?.navn ?? type;
-}
-
-/** CSV med semikolon, som Excel med norsk oppsett åpner riktig */
-function lagCsv(rader: HuskelisteRad[]) {
-  const felt = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const linjer = [
-    ["Type", "Kode", "Tittel", "Mangler engelsk", "Mangler nordsamisk"].join(";"),
-    ...rader.map((r) =>
-      [typeNavn(r.type), r.kode, r.tittel, r.manglerEngelsk ? "ja" : "", r.manglerNordsamisk ? "ja" : ""]
-        .map(felt)
-        .join(";"),
-    ),
-  ];
-  // Byte-order-merket får Excel til å lese filen som UTF-8
-  return String.fromCharCode(0xfeff) + linjer.join("\r\n");
 }
 
 export default function HuskelistePage() {
@@ -87,15 +73,6 @@ export default function HuskelistePage() {
     );
   }
 
-  function lastNed() {
-    const blob = new Blob([lagCsv(synlige)], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `huskeliste-titler-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
-
   const velg = "bg-panel-2 border border-border rounded px-2 py-1 text-sm";
 
   return (
@@ -131,33 +108,35 @@ export default function HuskelistePage() {
 
       {svar && (
         <>
-          <div className="border border-border rounded overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-panel-2">
-                <tr>
-                  <th className="text-left px-3 py-2 font-semibold">Type</th>
-                  <th className="text-right px-3 py-2 font-semibold">Mangler engelsk</th>
-                  <th className="text-right px-3 py-2 font-semibold">Mangler nordsamisk</th>
-                </tr>
-              </thead>
-              <tbody>
-                {HUSKELISTE_TYPER.map((t) => {
-                  const rader = svar.rader.filter((r) => r.type === t.type);
-                  return (
-                    <tr key={t.type} className="border-t border-border">
-                      <td className="px-3 py-1.5">{t.navn}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">
-                        {rader.filter((r) => r.manglerEngelsk).length}
-                      </td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">
-                        {rader.filter((r) => r.manglerNordsamisk).length}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TabellEksport navn="huskeliste-oppsummering">
+            <div className="border border-border rounded overflow-hidden">
+              <table className="w-full text-sm">
+                <thead className="bg-panel-2">
+                  <tr>
+                    <th className="text-left px-3 py-2 font-semibold">Type</th>
+                    <th className="text-right px-3 py-2 font-semibold">Mangler engelsk</th>
+                    <th className="text-right px-3 py-2 font-semibold">Mangler nordsamisk</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {HUSKELISTE_TYPER.map((t) => {
+                    const rader = svar.rader.filter((r) => r.type === t.type);
+                    return (
+                      <tr key={t.type} className="border-t border-border">
+                        <td className="px-3 py-1.5">{t.navn}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">
+                          {rader.filter((r) => r.manglerEngelsk).length}
+                        </td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">
+                          {rader.filter((r) => r.manglerNordsamisk).length}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </TabellEksport>
 
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm flex items-center gap-2">
@@ -180,46 +159,41 @@ export default function HuskelistePage() {
               </select>
             </label>
             <span className="text-xs text-muted">{synlige.length} rader</span>
-            <button
-              onClick={lastNed}
-              disabled={synlige.length === 0}
-              className="ml-auto border border-border rounded px-3 py-1 text-sm hover:bg-panel-2 disabled:opacity-60"
-            >
-              Last ned CSV
-            </button>
           </div>
 
-          <div className="border border-border rounded overflow-auto max-h-[70vh]">
-            <table className="w-full text-sm">
-              <thead className="bg-panel-2 sticky top-0">
-                <tr>
-                  <th className="text-left px-3 py-2 font-semibold">Type</th>
-                  <th className="text-left px-3 py-2 font-semibold">Kode</th>
-                  <th className="text-left px-3 py-2 font-semibold">Tittel</th>
-                  <th className="text-center px-3 py-2 font-semibold">Engelsk</th>
-                  <th className="text-center px-3 py-2 font-semibold">Nordsamisk</th>
-                </tr>
-              </thead>
-              <tbody>
-                {synlige.map((r) => (
-                  <tr key={`${r.type}-${r.kode}`} className="border-t border-border">
-                    <td className="px-3 py-1.5 text-muted whitespace-nowrap">{typeNavn(r.type)}</td>
-                    <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">{r.kode}</td>
-                    <td className="px-3 py-1.5">{r.tittel}</td>
-                    <td className="px-3 py-1.5 text-center">{r.manglerEngelsk ? "mangler" : ""}</td>
-                    <td className="px-3 py-1.5 text-center">{r.manglerNordsamisk ? "mangler" : ""}</td>
-                  </tr>
-                ))}
-                {synlige.length === 0 && (
+          <TabellEksport navn="huskeliste-titler">
+            <div className="border border-border rounded overflow-auto max-h-[70vh]">
+              <table className="w-full text-sm">
+                <thead className="bg-panel-2 sticky top-0">
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-muted text-center">
-                      Ingenting mangler med dette utvalget.
-                    </td>
+                    <th className="text-left px-3 py-2 font-semibold">Type</th>
+                    <th className="text-left px-3 py-2 font-semibold">Kode</th>
+                    <th className="text-left px-3 py-2 font-semibold">Tittel</th>
+                    <th className="text-center px-3 py-2 font-semibold">Engelsk</th>
+                    <th className="text-center px-3 py-2 font-semibold">Nordsamisk</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {synlige.map((r) => (
+                    <tr key={`${r.type}-${r.kode}`} className="border-t border-border">
+                      <td className="px-3 py-1.5 text-muted whitespace-nowrap">{typeNavn(r.type)}</td>
+                      <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">{r.kode}</td>
+                      <td className="px-3 py-1.5">{r.tittel}</td>
+                      <td className="px-3 py-1.5 text-center">{r.manglerEngelsk ? "mangler" : ""}</td>
+                      <td className="px-3 py-1.5 text-center">{r.manglerNordsamisk ? "mangler" : ""}</td>
+                    </tr>
+                  ))}
+                  {synlige.length === 0 && (
+                    <tr data-ikke-eksport>
+                      <td colSpan={5} className="px-3 py-4 text-muted text-center">
+                        Ingenting mangler med dette utvalget.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </TabellEksport>
         </>
       )}
 
