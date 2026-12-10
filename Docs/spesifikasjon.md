@@ -208,7 +208,7 @@ dokumentasjonssidene (der på engelsk med &lang=en); rader og celler merket data
 
 **Huskeliste til de fagansvarlige:** `/admin/huskeliste` (`/api/admin/huskeliste`, samme beskyttelse) viser to lister fra
 sandkassen, uten LK06: titler som mangler på engelsk eller nordsamisk (publiserte læreplaner, fagkoder, opplæringsfag,
-programområder og utdanningsprogram som gjelder i dag), og skrivefeil med grav aksent der det skal være akutt («idè» for
+programområder og utdanningsprogram som gjelder i dag, uten voksenopplæring og privatskoler, med dato for sist endret), og skrivefeil med grav aksent der det skal være akutt («idè» for
 «idé»), med forslag til retting. Skrivefeilene bruker samme spørring som kontrollen i grep-jena-fuseki og meldes også
 som avvik. Svaret bufres en time.
 Repoet er offentlig, så GitHub-API-et brukes uten token; `GITHUB_TOKEN` og `GITHUB_REPO` er

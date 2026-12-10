@@ -1,6 +1,6 @@
 /**
  * Huskeliste til de fagansvarlige: publiserte objekter som gjelder i dag, men mangler engelsk eller nordsamisk
- * tittel, og skrivefeil (grav aksent der det skal være akutt). Hentes av /api/admin/huskeliste og vises på
+ * tittel (uten voksenopplæring og privatskoler), og skrivefeil (grav aksent der det skal være akutt). Hentes av /api/admin/huskeliste og vises på
  * /admin/huskeliste.
  */
 
@@ -19,6 +19,8 @@ export type HuskelisteRad = {
   kode: string;
   /** Bokmålstittelen, eller standardtittelen hvis det ikke finnes noen */
   tittel: string;
+  /** Datoen objektet sist ble endret (åååå-mm-dd), eller tom hvis den mangler */
+  sistEndret: string;
   manglerEngelsk: boolean;
   manglerNordsamisk: boolean;
 };

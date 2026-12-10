@@ -87,7 +87,8 @@ export default function HuskelistePage() {
       <h2 className="text-base font-semibold">Titler som mangler</h2>
       <p className="text-xs text-muted">
         Publiserte læreplaner, fagkoder, opplæringsfag, programområder og utdanningsprogram som gjelder i dag, men
-        mangler engelsk eller nordsamisk tittel. Ikke feil i dataene, men oversettelser som gjenstår. LK06 er holdt
+        mangler engelsk eller nordsamisk tittel. Ikke feil i dataene, men oversettelser som gjenstår. LK06,
+        voksenopplæring (fagkoder med V i 4. posisjon, eller merket for voksenopplæring) og privatskoler er holdt
         utenfor. Hentet fra Grep-sandkassen, som lastes inn hver natt.
       </p>
 
@@ -170,6 +171,7 @@ export default function HuskelistePage() {
                     <th className="text-left px-3 py-2 font-semibold">Type</th>
                     <th className="text-left px-3 py-2 font-semibold">Kode</th>
                     <th className="text-left px-3 py-2 font-semibold">Tittel</th>
+                    <th className="text-left px-3 py-2 font-semibold">Sist endret</th>
                     <th className="text-center px-3 py-2 font-semibold">Engelsk</th>
                     <th className="text-center px-3 py-2 font-semibold">Nordsamisk</th>
                   </tr>
@@ -180,13 +182,14 @@ export default function HuskelistePage() {
                       <td className="px-3 py-1.5 text-muted whitespace-nowrap">{typeNavn(r.type)}</td>
                       <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">{r.kode}</td>
                       <td className="px-3 py-1.5">{r.tittel}</td>
+                      <td className="px-3 py-1.5 tabular-nums whitespace-nowrap">{r.sistEndret}</td>
                       <td className="px-3 py-1.5 text-center">{r.manglerEngelsk ? "mangler" : ""}</td>
                       <td className="px-3 py-1.5 text-center">{r.manglerNordsamisk ? "mangler" : ""}</td>
                     </tr>
                   ))}
                   {synlige.length === 0 && (
                     <tr data-ikke-eksport>
-                      <td colSpan={5} className="px-3 py-4 text-muted text-center">
+                      <td colSpan={6} className="px-3 py-4 text-muted text-center">
                         Ingenting mangler med dette utvalget.
                       </td>
                     </tr>
