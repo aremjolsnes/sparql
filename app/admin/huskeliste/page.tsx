@@ -219,6 +219,7 @@ export default function HuskelistePage() {
                     <th className="text-left px-3 py-2 font-semibold">Bør være</th>
                     <th className="text-left px-3 py-2 font-semibold">Hvor</th>
                     <th className="text-left px-3 py-2 font-semibold">Språk</th>
+                    <th className="text-left px-3 py-2 font-semibold">Sist endret</th>
                     <th className="text-left px-3 py-2 font-semibold">Utdrag</th>
                   </tr>
                 </thead>
@@ -230,12 +231,13 @@ export default function HuskelistePage() {
                       <td className="px-3 py-1.5 whitespace-nowrap">{medAkutt(r.ord)}</td>
                       <td className="px-3 py-1.5 text-muted">{r.egenskaper}</td>
                       <td className="px-3 py-1.5 text-muted whitespace-nowrap">{r.spraak}</td>
+                      <td className="px-3 py-1.5 tabular-nums whitespace-nowrap">{r.sistEndret}</td>
                       <td className="px-3 py-1.5 text-xs">{r.utdrag}</td>
                     </tr>
                   ))}
                   {svar.skrivefeil.length === 0 && (
                     <tr data-ikke-eksport>
-                      <td colSpan={6} className="px-3 py-4 text-muted text-center">
+                      <td colSpan={7} className="px-3 py-4 text-muted text-center">
                         Ingen funnet.
                       </td>
                     </tr>

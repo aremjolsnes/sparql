@@ -48,13 +48,14 @@ SELECT ?type ?kode (SAMPLE(?nb) AS ?tittel) (SUBSTR(STR(MAX(?endret)), 1, 10) AS
 const SKRIVEFEIL = `
 PREFIX u: <http://psi.udir.no/ontologi/kl06/>
 PREFIX udir: <http://psi.udir.no/ontologi/>
-SELECT ?k (GROUP_CONCAT(DISTINCT ?e; separator=" og ") AS ?egenskaper) (GROUP_CONCAT(DISTINCT ?spraak; separator=" ") AS ?spraakene) ?ord (SAMPLE(?utdrag0) AS ?utdrag) WHERE {
+SELECT ?k (GROUP_CONCAT(DISTINCT ?e; separator=" og ") AS ?egenskaper) (GROUP_CONCAT(DISTINCT ?spraak; separator=" ") AS ?spraakene) ?ord (SAMPLE(?utdrag0) AS ?utdrag) (SUBSTR(STR(MAX(?endret)), 1, 10) AS ?sistEndret) WHERE {
   GRAPH <urn:graph:grep> {
     ?s ?p ?t
     FILTER(isLiteral(?t) && DATATYPE(?t) IN (<http://www.w3.org/1999/02/22-rdf-syntax-ns#langString>, <http://www.w3.org/2001/XMLSchema#string>))
     FILTER(REGEX(STR(?t), "[èìùÈÌÙòÒ]"))
     FILTER NOT EXISTS { ?s u:status <https://data.udir.no/kl06/v201906/status/status_utgaatt> }
     OPTIONAL { ?s u:kode ?kode }
+    OPTIONAL { ?s u:sist-endret ?endret }
   }
   FILTER NOT EXISTS { GRAPH <urn:graph:utledet> { ?s udir:revisjon udir:LK06 } }
   BIND(IF(LANG(?t) = "", "-", LANG(?t)) AS ?spraak)
@@ -121,6 +122,7 @@ export async function GET(req: NextRequest) {
     spraak: (b.spraakene?.value ?? "").split(" ").filter((x, _, alle) => x !== "default" || alle.length === 1).join(" "),
     ord: b.ord?.value ?? "",
     utdrag: (b.utdrag?.value ?? "").replace(/\s+/g, " ").trim(),
+    sistEndret: b.sistEndret?.value ?? "",
   }));
 
   const svar: HuskelisteSvar = { endepunkt: ENDEPUNKT, hentet: new Date().toISOString(), rader, skrivefeil };

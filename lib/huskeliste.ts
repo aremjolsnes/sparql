@@ -35,6 +35,8 @@ export type SkrivefeilRad = {
   ord: string;
   /** Teksten rundt ordet */
   utdrag: string;
+  /** Datoen objektet sist ble endret (åååå-mm-dd), eller tom hvis den mangler */
+  sistEndret: string;
 };
 
 export type HuskelisteSvar = {
