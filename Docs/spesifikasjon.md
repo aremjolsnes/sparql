@@ -236,6 +236,13 @@ tildelte ikke kom fram.
 **Drift:** `/api/health` gjør et lite DB-kall; `vercel.json` cron (`0 6 * * *`) kaller den
 daglig så gratis-Supabase ikke pauses etter 7 dager.
 
+**CASE-API:** `/ims/case/v1p1/...` (`app/ims/case/v1p1/[...sti]/route.ts`, `lib/case.ts`) serverer
+LK20-læreplanene fra Grep-sandkassen i CASE 1.1-format (1EdTech), bare `GET`, åpent og med CORS.
+Pakkene lages hver natt av `scripts/lag-case.py` i grep-jena-fuseki og legges i grenen `case-pakker`
+der; ruten henter filene fra raw.githubusercontent.com (kan overstyres med `CASE_DATA_URL`), holder dem
+i minnet i en time og lar Vercels CDN mellomlagre svarene. Endepunktene og kartleggingen er dokumentert
+i `docs/koblinger/case.md` i grep-jena-fuseki.
+
 Migrasjon: `supabase/migrations/001_auth_and_storage.sql`.
 
 ## Ute av scope (kan bygges ut senere)
