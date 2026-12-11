@@ -30,6 +30,7 @@ export const SANDBOX_PREFIXES: Record<string, string> = {
   esco: "http://data.europa.eu/esco/model#",
   sssom: "https://w3id.org/sssom/",
   semapv: "https://w3id.org/semapv/vocab/",
+  case: "https://purl.imsglobal.org/spec/case/v1p0/vocab#",
 };
 
 /**
