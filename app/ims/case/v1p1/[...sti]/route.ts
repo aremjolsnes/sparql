@@ -19,7 +19,7 @@ export const runtime = "nodejs";
  *   /ims/case/v1p1/CFItems/{id}               ett kompetansemålsett, kompetansemål eller kjerneelement
  *   /ims/case/v1p1/CFItemAssociations/{id}    elementet og koblingene til og fra det i læreplanen
  *   /ims/case/v1p1/CFAssociations/{id}        én kobling
- *   /ims/case/v1p1/CFItemTypes/{id}           én elementtype
+ *   /ims/case/v1p1/CFItemTypes/{id}           én elementtype (som CFItemTypeSet)
  *
  * Dataene lages av scripts/lag-case.py i grep-jena-fuseki. Se docs/koblinger/case.md der.
  */
@@ -41,7 +41,7 @@ function feil(status: number, kodeMinor: string, beskrivelse: string) {
       imsx_codeMajor: "failure",
       imsx_severity: "error",
       imsx_description: beskrivelse,
-      imsx_CodeMinor: {
+      imsx_codeMinor: {
         imsx_codeMinorField: [{ imsx_codeMinorFieldName: "sourcedId", imsx_codeMinorFieldValue: kodeMinor }],
       },
     },
@@ -90,9 +90,10 @@ export async function GET(request: Request, ctx: RouteContext<"/ims/case/v1p1/[.
         const lenke = dokumentLenke(p, base);
         const element = { ...item, CFDocumentURI: lenke };
         if (ressurs === "CFItems") return svar(element);
+        // I et CFAssociationSet er koblingene på pakkeform, uten CFDocumentURI.
         const koblinger = p.CFAssociations.filter(
           (a) => a.originNodeURI.identifier === id || a.destinationNodeURI.identifier === id,
-        ).map((a) => ({ ...a, CFDocumentURI: lenke }));
+        );
         return svar({ CFItem: element, CFAssociations: koblinger });
       }
       case "CFAssociations": {
@@ -101,8 +102,9 @@ export async function GET(request: Request, ctx: RouteContext<"/ims/case/v1p1/[.
         return p && a ? svar({ ...a, CFDocumentURI: dokumentLenke(p, base) }) : ukjent(id);
       }
       case "CFItemTypes": {
+        // Svaret er et CFItemTypeSet. Elementtypene i Sandkassen har ingen undertyper, så settet har bare én.
         const t = (await hentElementtyper())?.CFItemTypes.find((e) => e.identifier === id);
-        return t ? svar(t) : ukjent(id);
+        return t ? svar({ CFItemTypes: [t] }) : ukjent(id);
       }
       default:
         return feil(404, "unknownobject", `${ressurs} er ikke støttet. Se docs/koblinger/case.md i grep-jena-fuseki.`);
